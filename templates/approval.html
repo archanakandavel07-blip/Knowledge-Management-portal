@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Approval Queue — KMP{% endblock %}
+{% block content %}
+<div class="flex items-center justify-between mb-8">
+    <div>
+        <h1 class="text-3xl font-heading font-extrabold text-slate-900 tracking-tight">Approval Queue</h1>
+        <p class="text-sm text-slate-500 mt-1 font-medium">Review student contributions before publishing</p>
+    </div>
+    <a href="/dashboard" class="btn-primary text-sm shadow-sm hover:shadow-md"><i class="fa-solid fa-arrow-left mr-2"></i>Dashboard</a>
+</div>
+
+<div class="card p-6 md:p-8 shadow-card border border-slate-200/60 bg-white/60 backdrop-blur-sm">
+    <div id="pending-list" class="space-y-5">
+        <div class="text-center py-10 text-slate-400"><i class="fa-solid fa-circle-notch fa-spin text-2xl mb-3 block"></i>Loading pending documents...</div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+window.addEventListener('auth-success', async (e) => {
+    if (e.detail.role !== 'admin') {
+        document.querySelector('main').innerHTML = '<div class="text-center py-20 text-red-500"><i class="fa-solid fa-lock text-4xl mb-4 block"></i><p class="font-bold">Admin Access Required</p></div>';
+        return;
+    }
+    await loadPending();
+});
+
+async function loadPending() {
+    const res = await fetch('/api/documents/pending', { headers: { 'Authorization': `Bearer ${token}` } });
+    const docs = await res.json();
+    const el = document.getElementById('pending-list');
+
+    if (!docs.length) {
+        el.innerHTML = '<div class="text-center py-16"><div class="w-16 h-16 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4 scale-150 shadow-sm border border-emerald-100"><i class="fa-solid fa-check"></i></div><h3 class="text-xl font-heading font-bold text-slate-800 mb-1">Queue Empty</h3><p class="font-medium text-slate-500">All caught up! No pending documents.</p></div>';
+        return;
+    }
+
+    el.innerHTML = docs.map(doc => `
+        <div id="doc-${doc.id}" class="bg-white border border-slate-200 hover:border-indigo-200 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-start gap-5 hover:shadow-floating transition-all duration-300">
+            <div class="w-14 h-14 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl flex items-center justify-center flex-shrink-0 shadow-inner border border-indigo-100/50">
+                <i class="fa-solid fa-file-lines text-indigo-500 text-2xl"></i>
+            </div>
+            <div class="flex-1">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <h3 class="font-heading font-bold text-lg text-slate-800">${doc.title}</h3>
+                    <span class="badge bg-amber-50 text-amber-600 border border-amber-100 shadow-sm px-2.5 py-0.5">Pending</span>
+                    ${doc.file_type ? `<span class="badge bg-slate-100 text-slate-500 border border-slate-200 shadow-sm px-2.5 py-0.5">.${doc.file_type}</span>` : ''}
+                </div>
+                ${doc.description ? `<p class="text-sm font-medium text-slate-500 mt-1.5">${doc.description}</p>` : ''}
+                ${doc.summary ? `<div class="mt-4 bg-indigo-50/50 border border-indigo-100/50 rounded-xl p-4 text-[13px] text-indigo-900/80 leading-relaxed shadow-inner"><strong class="text-indigo-600 font-bold block mb-1 uppercase tracking-wider text-[10px]">AI Summary Generated</strong> ${doc.summary.substring(0, 300)}...</div>` : ''}
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mt-4 flex items-center gap-1.5"><i class="fa-regular fa-clock"></i> Uploaded: ${new Date(doc.upload_date).toLocaleString()}</div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5 flex-shrink-0 mt-4 sm:mt-0">
+                <button onclick="decide(${doc.id}, true)" class="btn-secondary text-sm px-5 py-2.5 shadow-sm hover:shadow-md">
+                    <i class="fa-solid fa-check mr-1.5"></i>Approve
+                </button>
+                <button onclick="decide(${doc.id}, false)" class="flex items-center justify-center gap-2 text-sm text-rose-600 bg-rose-50 border border-rose-100/50 hover:bg-rose-100 hover:border-rose-200 px-5 py-2.5 rounded-xl font-bold transition-colors shadow-sm active:scale-95">
+                    <i class="fa-solid fa-xmark"></i>Reject
+                </button>
+            </div>
+        </div>`).join('');
+}
+
+async function decide(docId, approve) {
+    const res = await fetch(`/api/documents/${docId}/approve?approved=${approve}`, {
+        method: 'POST', headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (res.ok) {
+        const el = document.getElementById(`doc-${docId}`);
+        el.style.opacity = '0.5';
+        el.style.transition = 'opacity .3s';
+        setTimeout(() => { el.remove(); }, 400);
+    }
+}
+</script>
+{% endblock %}

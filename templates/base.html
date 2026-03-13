@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}KMP - Knowledge Management Portal{% endblock %}</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4f46e5',
+                        primaryDark: '#3730a3',
+                        secondary: '#10b981',
+                        accent: '#8b5cf6'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'ui-sans-serif', 'system-ui'],
+                        heading: ['Outfit', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'glass': '0 8px 32px 0 rgba(31, 38, 135, 0.07)',
+                        'card': '0 4px 20px -2px rgba(0, 0, 0, 0.05)',
+                        'floating': '0 20px 40px -10px rgba(79, 70, 229, 0.15)'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html, body { height: 100%; }
+        body { display: flex; flex-direction: column; min-height: 100vh; }
+        main { flex: 1 0 auto; }
+        footer { flex-shrink: 0; }
+
+        .gradient-bg { background: linear-gradient(135deg, #4f46e5 0%, #8b5cf6 100%); }
+        .gradient-text { background: linear-gradient(135deg, #4f46e5 0%, #8b5cf6 100%); background-clip: text; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .glass { background: rgba(255,255,255,0.85); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255,255,255,0.4); box-shadow: 0 4px 30px rgba(0, 0, 0, 0.03); }
+        .card { background: #fff; border-radius: 1.25rem; box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05); border: 1px solid rgba(243, 244, 246, 1); transition: all 0.3s ease; }
+        .card:hover { box-shadow: 0 12px 30px -4px rgba(0, 0, 0, 0.08); border-color: rgba(229, 231, 235, 1); }
+        .btn-primary { background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%); color: #fff; border-radius: 0.875rem; font-weight: 600; padding: 0.6rem 1.4rem; transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25); border: 1px solid rgba(255,255,255,0.1); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(79, 70, 229, 0.35); }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-secondary { background: linear-gradient(135deg, #10b981 0%, #059669 100%); color: #fff; border-radius: 0.875rem; font-weight: 600; padding: 0.6rem 1.4rem; transition: all 0.25s; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2); }
+        .btn-secondary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); }
+        .input-field { width: 100%; padding: 0.7rem 1.2rem; border: 1.5px solid #f3f4f6; background: #f9fafb; border-radius: 0.875rem; outline: none; font-size: 0.95rem; transition: all 0.25s; }
+        .input-field:focus { border-color: #8b5cf6; background: #ffffff; box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.1); }
+        .badge { display: inline-flex; align-items: center; padding: 0.25rem 0.75rem; border-radius: 99px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+        .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #10b981; animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.1); } }
+        /* Typography overriding */
+        h1, h2, h3, h4, .font-heading { font-family: 'Outfit', sans-serif; }
+    </style>
+</head>
+<body class="bg-[#f8fafc] font-sans text-slate-800 antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+    <!-- Navbar -->
+    {% block navbar %}
+    <nav class="glass sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <!-- Logo -->
+                <a href="/dashboard" class="flex items-center space-x-3 group relative py-2">
+                    <div class="absolute inset-0 bg-primary/0 group-hover:bg-primary/5 rounded-2xl transition-colors -z-10 -m-2"></div>
+                    <div class="w-10 h-10 gradient-bg rounded-xl flex items-center justify-center shadow-lg group-hover:shadow-primary/30 transition-shadow">
+                        <i class="fa-solid fa-book-open-reader text-white text-lg"></i>
+                    </div>
+                    <div>
+                        <span class="font-heading font-extrabold text-slate-900 text-xl tracking-tight leading-none bg-clip-text">KMP Portal</span>
+                        <div class="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-0.5">Knowledge Base</div>
+                    </div>
+                </a>
+
+                <!-- Nav Links (desktop) -->
+                <div id="nav-links" class="hidden lg:flex items-center space-x-1 mr-3">
+                    <a href="/dashboard" class="nav-link px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-primary hover:bg-primary/5 rounded-lg transition-colors">
+                        <i class="fa-solid fa-house mr-1.5"></i>Dashboard
+                    </a>
+                    <a href="/knowledge-graph" class="nav-link px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-primary hover:bg-primary/5 rounded-lg transition-colors">
+                        <i class="fa-solid fa-diagram-project mr-1.5"></i>Graph
+                    </a>
+                    <a id="nav-analytics" href="/analytics" class="nav-link hidden px-3 py-1.5 text-sm font-medium text-gray-600 hover:text-primary hover:bg-primary/5 rounded-lg transition-colors">
+                        <i class="fa-solid fa-chart-bar mr-1.5"></i>Analytics
+                    </a>
+                    <a id="nav-approval" href="/approval" class="nav-link hidden px-3 py-1.5 text-sm font-medium text-amber-600 hover:bg-amber-50 rounded-lg transition-colors">
+                        <i class="fa-solid fa-check-circle mr-1.5"></i>Approvals
+                    </a>
+                </div>
+
+                <!-- Nav Right -->
+                <div class="flex items-center space-x-2">
+                    <!-- Notification Bell -->
+                    <div id="notif-bell" class="hidden relative">
+                        <button onclick="toggleNotif()" class="relative w-9 h-9 flex items-center justify-center text-gray-500 hover:text-primary hover:bg-primary/5 rounded-xl transition-colors">
+                            <i class="fa-solid fa-bell text-base"></i>
+                            <span id="notif-badge" class="hidden absolute top-1 right-1 w-4 h-4 bg-red-500 rounded-full text-white text-[9px] font-bold flex items-center justify-center leading-none"></span>
+                        </button>
+                        <div id="notif-panel" class="hidden absolute right-0 top-11 w-80 bg-white rounded-2xl shadow-2xl border border-gray-100 overflow-hidden z-50">
+                            <div class="flex items-center justify-between px-4 py-3 border-b bg-gray-50">
+                                <span class="text-sm font-bold text-gray-700">Notifications</span>
+                                <button onclick="markRead()" class="text-xs text-primary hover:underline">Mark all read</button>
+                            </div>
+                            <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-gray-50"></div>
+                        </div>
+                    </div>
+
+                    <div id="nav-user-info" class="hidden items-center space-x-2">
+                        <a href="/profile" class="hidden sm:flex items-center space-x-2 bg-gray-100 hover:bg-primary/10 rounded-full px-3 py-1.5 transition-colors">
+                            <div class="w-6 h-6 bg-primary/20 rounded-full flex items-center justify-center">
+                                <i class="fa-solid fa-user text-primary text-xs"></i>
+                            </div>
+                            <span id="nav-email" class="text-sm font-medium text-gray-700 max-w-[140px] truncate"></span>
+                            <span id="nav-role" class="badge bg-primary/10 text-primary"></span>
+                        </a>
+                        <button onclick="logout()" class="flex items-center space-x-1.5 text-sm text-gray-500 hover:text-red-500 transition-colors px-2 py-1.5 rounded-lg hover:bg-red-50">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                            <span class="hidden sm:inline">Logout</span>
+                        </button>
+                    </div>
+                    <div id="nav-login-btn" class="hidden">
+                        <a href="/login" class="btn-primary text-sm">
+                            <i class="fa-solid fa-right-to-bracket mr-1.5"></i>Sign In
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </nav>
+    {% endblock %}
+
+    <!-- Main Content -->
+    <main class="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white/50 border-t border-slate-200 mt-12 py-8 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center space-x-3 opacity-80 hover:opacity-100 transition-opacity cursor-pointer">
+                    <div class="w-8 h-8 gradient-bg rounded-lg flex items-center justify-center shadow-md">
+                        <i class="fa-solid fa-book-open text-white text-[10px]"></i>
+                    </div>
+                    <span class="text-sm font-heading font-bold text-slate-800 tracking-wide">KMP PORTAL</span>
+                </div>
+                <p class="text-xs text-slate-500 font-medium">&copy; 2026 AI-Powered Knowledge Management Portal.</p>
+                <div class="flex items-center space-x-2 bg-emerald-50 text-emerald-600 px-3 py-1.5 rounded-full border border-emerald-100">
+                    <div class="pulse-dot bg-emerald-500"></div>
+                    <span class="text-[10px] font-bold uppercase tracking-wider">System Online</span>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Global Scripts -->
+    <script>
+        const token = localStorage.getItem('token');
+
+        async function checkAuth() {
+            if (!token) {
+                showLoginBtn();
+                if (window.location.pathname === '/dashboard') {
+                    window.location.href = '/login';
+                }
+                return;
+            }
+            try {
+                const response = await fetch('/api/auth/me', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (response.ok) {
+                    const user = await response.json();
+                    document.getElementById('nav-email').innerText = user.email;
+                    document.getElementById('nav-role').innerText = user.role;
+                    document.getElementById('nav-user-info').classList.remove('hidden');
+                    document.getElementById('nav-user-info').classList.add('flex');
+                    document.getElementById('nav-login-btn').classList.add('hidden');
+                    document.getElementById('nav-links').classList.remove('hidden');
+                    document.getElementById('nav-links').classList.add('flex');
+                    document.getElementById('notif-bell').classList.remove('hidden');
+
+                    // Admin-only links
+                    if (user.role === 'admin') {
+                        document.getElementById('nav-analytics')?.classList.remove('hidden');
+                        document.getElementById('nav-approval')?.classList.remove('hidden');
+                    }
+
+                    if (window.location.pathname === '/login') {
+                        window.location.href = '/dashboard';
+                    }
+                    window.dispatchEvent(new CustomEvent('auth-success', { detail: user }));
+                    loadNotifications();
+                } else {
+                    localStorage.removeItem('token');
+                    if (window.location.pathname !== '/login') {
+                        window.location.href = '/login';
+                    }
+                }
+            } catch (error) {
+                showLoginBtn();
+            }
+        }
+
+        async function loadNotifications() {
+            try {
+                const res = await fetch('/api/notifications/', { headers: { 'Authorization': `Bearer ${token}` } });
+                const notifs = await res.json();
+                const unread = notifs.filter(n => !n.is_read).length;
+                const badge = document.getElementById('notif-badge');
+                if (unread > 0) {
+                    badge.innerText = unread > 9 ? '9+' : unread;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+                const list = document.getElementById('notif-list');
+                if (!notifs.length) {
+                    list.innerHTML = '<p class="text-xs text-gray-400 text-center py-6">No notifications</p>';
+                } else {
+                    list.innerHTML = notifs.slice(0, 10).map(n => `
+                        <a href="${n.link || '#'}" class="flex items-start gap-3 px-4 py-3 hover:bg-gray-50 transition-colors block">
+                            <div class="w-2 h-2 mt-1.5 rounded-full flex-shrink-0 ${n.is_read ? 'bg-gray-200' : 'bg-primary'}"></div>
+                            <div>
+                                <p class="text-xs text-gray-700 leading-relaxed ${n.is_read ? '' : 'font-semibold'}">${n.message}</p>
+                                <p class="text-[10px] text-gray-400 mt-0.5">${new Date(n.created_at + (n.created_at.includes('Z') ? '' : 'Z')).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</p>
+                            </div>
+                        </a>`).join('');
+                }
+            } catch (e) {}
+        }
+
+        async function markRead() {
+            await fetch('/api/notifications/read', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } });
+            document.getElementById('notif-badge').classList.add('hidden');
+            document.querySelectorAll('#notif-list .w-2.bg-primary').forEach(d => { d.classList.replace('bg-primary', 'bg-gray-200'); });
+        }
+
+        function toggleNotif() {
+            const panel = document.getElementById('notif-panel');
+            panel.classList.toggle('hidden');
+        }
+
+        document.addEventListener('click', (e) => {
+            const bell = document.getElementById('notif-bell');
+            if (bell && !bell.contains(e.target)) {
+                document.getElementById('notif-panel')?.classList.add('hidden');
+            }
+        });
+
+        function showLoginBtn() {
+            document.getElementById('nav-user-info').classList.add('hidden');
+            document.getElementById('nav-user-info').classList.remove('flex');
+            document.getElementById('nav-login-btn').classList.remove('hidden');
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login';
+        }
+
+        document.addEventListener('DOMContentLoaded', checkAuth);
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

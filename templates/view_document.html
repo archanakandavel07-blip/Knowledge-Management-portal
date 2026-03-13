@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}View Document — KMP{% endblock %}
+{% block content %}
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+    <a href="/dashboard" class="btn-primary bg-white !text-slate-700 border border-slate-200 hover:bg-slate-50 text-sm shadow-sm hover:shadow-md"><i class="fa-solid fa-arrow-left mr-2"></i>Back to Dashboard</a>
+    <a id="btn-questions" href="#" class="btn-primary text-sm hidden shadow-lg shadow-indigo-500/20 group"><i class="fa-solid fa-wand-magic-sparkles mr-2 group-hover:rotate-12 transition-transform"></i>Assessment Hub</a>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <!-- Meta side -->
+    <div class="lg:col-span-4 xl:col-span-3 space-y-6">
+        <div class="card p-6 md:p-8 border-t-4 border-indigo-500 shadow-card bg-white/60 backdrop-blur-sm">
+            <h1 id="doc-title" class="text-2xl font-heading font-extrabold text-slate-800 mb-3 leading-tight">Loading...</h1>
+            <div class="flex items-center gap-2 mb-6">
+                <span id="doc-type" class="badge bg-slate-100 text-slate-600 border border-slate-200 shadow-sm px-2.5 py-0.5 text-[10px]">...</span>
+                <span id="doc-views" class="badge bg-orange-50 text-orange-600 border border-orange-100 shadow-sm px-2.5 py-0.5 text-[10px]"><i class="fa-solid fa-fire mr-1.5"></i>0 views</span>
+            </div>
+            <p id="doc-desc" class="text-sm font-medium text-slate-500 mb-6 italic border-l-2 border-slate-200 pl-3 leading-relaxed"></p>
+            
+            <div id="doc-summary-box" class="bg-gradient-to-br from-indigo-50 to-white border border-indigo-100 rounded-2xl p-5 hidden shadow-inner relative overflow-hidden">
+                <div class="absolute right-0 top-0 text-indigo-500/5 text-6xl -mt-2 -mr-2 pointer-events-none"><i class="fa-solid fa-robot"></i></div>
+                <div class="flex items-center gap-2 mb-3 text-indigo-600 font-bold text-[11px] uppercase tracking-wider">
+                    <i class="fa-solid fa-bolt text-amber-400"></i> AI Generated Summary
+                </div>
+                <p id="doc-summary" class="text-[13px] text-slate-700 font-medium leading-relaxed relative z-10"></p>
+            </div>
+            
+            <div class="mt-6 pt-6 border-t border-slate-100 text-[11px] font-bold uppercase tracking-wider text-slate-400 space-y-3">
+                <div class="flex justify-between items-center">
+                    <span>Uploaded</span>
+                    <span id="doc-date" class="text-slate-700"></span>
+                </div>
+                <div class="flex justify-between items-start gap-2">
+                    <span>Tags</span>
+                    <span id="doc-tags" class="text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded text-right"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Content side -->
+    <div class="lg:col-span-8 xl:col-span-9">
+        <div class="card p-8 md:p-12 shadow-floating bg-white/90 backdrop-blur border border-slate-200/60 min-h-[60vh]">
+            <div class="flex items-center gap-3 border-b border-slate-100 pb-5 mb-8">
+                <div class="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 shadow-sm border border-indigo-100">
+                    <i class="fa-solid fa-book-open"></i>
+                </div>
+                <h2 class="text-xl font-heading font-bold text-slate-800">Document Contents</h2>
+            </div>
+            <div id="doc-content" class="prose prose-slate max-w-none text-slate-700 whitespace-pre-wrap leading-loose font-serif 
+                prose-headings:font-heading prose-headings:font-bold prose-headings:text-slate-900 
+                prose-a:text-indigo-600 prose-blockquote:border-l-indigo-500 prose-blockquote:bg-indigo-50/30 prose-blockquote:py-1">
+                <div class="text-center py-20 text-slate-400">
+                    <i class="fa-solid fa-circle-notch fa-spin text-4xl mb-4 text-indigo-300 block"></i> 
+                    <p class="font-medium text-sm">Decoding knowledge payload...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const docId = "{{ doc_id }}";
+document.getElementById('btn-questions').href = '/questions/' + docId;
+
+async function loadDocumentData() {
+    if (!token) return; // base.html will handle redirect to login
+    
+    // 1. Fetch metadata (this also increments view count)
+    try {
+        const res = await fetch(`/api/documents/${docId}/view`, { headers: { 'Authorization': `Bearer ${token}` } });
+        if (!res.ok) throw new Error('Not found');
+        const doc = await res.json();
+        
+        document.getElementById('doc-title').innerText = doc.title;
+        document.getElementById('doc-type').innerText = (doc.file_type || 'unknown').toUpperCase();
+        document.getElementById('doc-views').innerHTML = `<i class="fa-solid fa-fire mr-1"></i>${doc.view_count} views`;
+        document.getElementById('doc-desc').innerText = doc.description || '';
+        document.getElementById('doc-date').innerText = new Date(doc.upload_date).toLocaleDateString();
+        document.getElementById('doc-tags').innerText = doc.tags || 'None';
+        
+        if (doc.summary) {
+            document.getElementById('doc-summary-box').classList.remove('hidden');
+            document.getElementById('doc-summary').innerText = doc.summary;
+        }
+        
+        document.getElementById('btn-questions').classList.remove('hidden');
+    } catch(e) {
+        document.getElementById('doc-title').innerText = 'Document Not found';
+        document.getElementById('doc-content').innerHTML = '<div class="text-red-500 font-bold p-4">Error loading document or it does not exist.</div>';
+    }
+
+    // 2. Fetch raw text content
+    try {
+        const res2 = await fetch(`/api/documents/${docId}/content`, { headers: { 'Authorization': `Bearer ${token}` } });
+        if (res2.ok) {
+            const data = await res2.json();
+            document.getElementById('doc-content').innerText = data.text || 'No text content available in this document.';
+        } else {
+            document.getElementById('doc-content').innerText = 'Failed to load text content.';
+        }
+    } catch(e) {}
+}
+
+// Token is defined globally in base.html
+if (token) {
+    loadDocumentData();
+} else {
+    window.addEventListener('auth-success', loadDocumentData);
+}
+</script>
+{% endblock %}

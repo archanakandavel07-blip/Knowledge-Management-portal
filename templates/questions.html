@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}AI Questions — KMP{% endblock %}
+{% block content %}
+<div class="max-w-4xl mx-auto align-middle mt-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
+        <div>
+            <h1 class="text-3xl font-heading font-extrabold text-slate-900 tracking-tight">AI Quiz Generator</h1>
+            <p class="text-sm text-slate-500 mt-1 font-medium">Auto-generated assessments from knowledge base documents</p>
+        </div>
+        <a href="/dashboard" class="btn-primary text-sm shadow-sm hover:shadow-md flex-shrink-0 self-start sm:self-auto"><i class="fa-solid fa-arrow-left mr-2"></i>Dashboard</a>
+    </div>
+
+    <div class="card p-6 md:p-8 bg-gradient-to-br from-indigo-50 to-white border border-indigo-100 shadow-sm mb-8 relative overflow-hidden">
+        <div class="absolute -right-10 -top-10 text-indigo-100 opacity-50 pointer-events-none">
+            <i class="fa-solid fa-brain text-[150px]"></i>
+        </div>
+        <div class="relative z-10 w-full max-w-lg">
+            <h2 class="text-xl font-heading font-bold text-slate-800 mb-2">Test Your Understanding</h2>
+            <p class="text-sm text-slate-600 mb-6">Let the AI generate a mix of multiple-choice and descriptive questions based on the document's contents to verify knowledge retention.</p>
+            <button id="generate-btn" onclick="generateQuestions()" class="btn-primary w-full sm:w-auto py-3.5 px-8 text-base shadow-lg shadow-indigo-500/20 active:scale-95 group">
+                <i class="fa-solid fa-wand-magic-sparkles mr-2 group-hover:rotate-12 transition-transform"></i>Generate Assessment
+            </button>
+        </div>
+    </div>
+
+    <div id="questions-container" class="space-y-4"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const docId = "{{ doc_id }}";
+
+async function loadQuestions() {
+    if (!token) return;
+    const res = await fetch(`/api/questions/${docId}`, { headers: { 'Authorization': `Bearer ${token}` } });
+    const qs = await res.json();
+    renderQuestions(qs);
+}
+
+async function generateQuestions() {
+    const btn = document.getElementById('generate-btn');
+    btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Generating...';
+    btn.disabled = true;
+    const res = await fetch(`/api/questions/generate/${docId}`, {
+        method: 'POST', headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (res.ok) {
+        const data = await res.json();
+        renderQuestions(data.questions);
+    }
+    btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles mr-2"></i>Regenerate Questions';
+    btn.disabled = false;
+}
+
+function renderQuestions(questions) {
+    const container = document.getElementById('questions-container');
+    if (!questions.length) {
+        container.innerHTML = '<div class="card p-10 text-center text-slate-400 text-sm font-medium border-dashed border-2 border-slate-200 bg-slate-50/50"><i class="fa-solid fa-file-circle-question text-4xl text-slate-300 mb-3 block"></i>No questions generated yet. Click above to begin.</div>';
+        return;
+    }
+    container.innerHTML = questions.map((q, i) => `
+        <div class="card p-6 md:p-8 bg-white border border-slate-200/80 hover:border-indigo-200 shadow-sm hover:shadow-card transition-all relative overflow-hidden group">
+            <div class="absolute left-0 top-0 bottom-0 w-1.5 ${q.type === 'mcq' ? 'bg-indigo-500' : 'bg-amber-500'}"></div>
+            <div class="flex items-center gap-3 mb-5 pl-2">
+                <span class="w-8 h-8 ${q.type === 'mcq' ? 'bg-indigo-100 text-indigo-700' : 'bg-amber-100 text-amber-700'} rounded-lg flex items-center justify-center text-sm font-bold shadow-sm">${i+1}</span>
+                <span class="badge ${q.type === 'mcq' ? 'bg-indigo-50 text-indigo-600 border border-indigo-100' : 'bg-amber-50 text-amber-600 border border-amber-100'} shadow-sm text-[10px] px-2.5 py-1">
+                    ${q.type === 'mcq' ? '<i class="fa-regular fa-circle-dot mr-1.5"></i>Multiple Choice' : '<i class="fa-regular fa-pen-to-square mr-1.5"></i>Descriptive'}
+                </span>
+            </div>
+            <p class="font-heading font-bold text-lg text-slate-800 mb-6 pl-2 leading-relaxed">${q.question_text}</p>
+            ${q.options && q.options.length ? `
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6 pl-2">
+                    ${q.options.map((opt, oi) => `
+                        <label class="flex items-center gap-3 p-3.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer hover:bg-white hover:border-indigo-300 hover:shadow-sm transition-all group-hover/label">
+                            <input type="radio" name="q_${i}" value="${opt.replace(/"/g, '&quot;')}" onchange="checkAnswer('${i}')" class="w-4 h-4 text-indigo-600 bg-white border-slate-300 focus:ring-indigo-500/30">
+                            <span class="text-sm font-medium text-slate-700 group-hover/label:text-slate-900">${opt}</span>
+                        </label>`).join('')}
+                </div>` : ''}
+            
+            <div id="ans_box_${i}" class="hidden mt-2 pl-2">
+                <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-4 text-sm text-emerald-800 shadow-inner relative overflow-hidden">
+                    <div class="absolute right-0 top-0 bottom-0 w-12 bg-emerald-100/50 flex items-center justify-center text-emerald-600/20 text-3xl"><i class="fa-solid fa-check-double"></i></div>
+                    <strong class="text-emerald-700 font-bold uppercase tracking-wider text-[10px] block mb-1"><i class="fa-solid fa-lightbulb mr-1"></i>Answer Key</strong> 
+                    <span class="font-medium">${q.answer || 'Detailed answer above'}</span>
+                </div>
+            </div>
+            
+            ${!q.options || !q.options.length ? `<div class="pl-2 mt-2"><button onclick="checkAnswer('${i}')" class="btn-secondary text-xs px-4 py-2 hover:-translate-y-0.5 shadow-sm active:scale-95"><i class="fa-solid fa-eye mr-1.5"></i>Reveal Answer Key</button></div>` : ''}
+        </div>`).join('');
+}
+
+window.checkAnswer = function(qIndex) {
+    document.getElementById(`ans_box_${qIndex}`).classList.remove('hidden');
+}
+
+if (token) {
+    loadQuestions();
+} else {
+    window.addEventListener('auth-success', loadQuestions);
+}
+</script>
+{% endblock %}

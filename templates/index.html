@@ -1,0 +1,507 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — KMP Portal{% endblock %}
+
+{% block content %}
+<!-- Welcome Banner -->
+<div id="welcome-banner" class="bg-gradient-to-r from-indigo-500 to-purple-600 rounded-3xl p-8 md:p-10 mb-8 text-white shadow-floating relative overflow-hidden hidden">
+    <div class="absolute top-0 right-0 -mt-10 -mr-10 w-64 h-64 bg-white opacity-10 rounded-full blur-3xl"></div>
+    <div class="absolute bottom-0 right-20 w-32 h-32 bg-indigo-400 opacity-20 rounded-full blur-2xl pointer-events-none"></div>
+    <div class="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div>
+            <h1 class="text-3xl md:text-4xl font-heading font-extrabold mb-2 tracking-tight">Welcome to KMP Portal</h1>
+            <p class="text-indigo-100 text-sm md:text-base max-w-xl leading-relaxed">Your intelligent knowledge hub. Search through documents, converse with our AI assistant, and discover insights fast.</p>
+        </div>
+        <div class="hidden md:flex flex-col items-end gap-1 text-right border-l border-white/20 pl-6">
+            <div class="text-[11px] text-indigo-100 font-bold uppercase tracking-wider">Indexed Documents</div>
+            <div id="stat-docs" class="text-5xl font-heading font-bold text-white tracking-tight">0</div>
+        </div>
+    </div>
+</div>
+
+<!-- Trending Bar (shown after login, loads dynamically) -->
+<div id="trending-bar" class="card p-5 md:p-6 mb-8 hidden border border-orange-100/50 bg-gradient-to-r from-white to-orange-50/30 shadow-sm relative overflow-hidden group">
+    <div class="absolute top-0 right-0 w-32 h-32 bg-orange-400/5 rounded-full blur-2xl pointer-events-none group-hover:bg-orange-400/10 transition-colors"></div>
+    <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-4 relative z-10">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 bg-orange-100 text-orange-500 rounded-lg flex items-center justify-center shadow-sm border border-orange-200"><i class="fa-solid fa-fire text-sm"></i></div>
+            <span class="font-heading font-bold text-slate-800 text-lg">Trending Discoveries</span>
+        </div>
+        <span class="badge bg-orange-50/80 text-orange-600 border border-orange-100 shadow-sm px-2.5 py-0.5 text-[10px] uppercase tracking-wider font-bold"><i class="fa-solid fa-arrow-trend-up mr-1.5"></i>Popular Now</span>
+    </div>
+    <div id="trending-list" class="flex gap-3 flex-wrap relative z-10"></div>
+</div>
+
+
+<div class="grid grid-cols-1 xl:grid-cols-4 gap-6">
+    <!-- Left Column: Search + Repository -->
+    <div class="xl:col-span-3 flex flex-col gap-6">
+
+        <!-- Search Card -->
+        <div class="card p-6 md:p-8 bg-white/60 hover:bg-white backdrop-blur-sm shadow-card hover:shadow-floating border border-slate-200/60 group transition-all duration-300">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                <h2 class="text-2xl font-heading font-extrabold text-slate-800 flex items-center gap-3">
+                    <span class="w-10 h-10 bg-gradient-to-br from-indigo-50 to-purple-50 border border-indigo-100/50 rounded-xl flex items-center justify-center shadow-inner group-hover:scale-110 transition-transform">
+                        <i class="fa-solid fa-magnifying-glass text-indigo-600 text-base"></i>
+                    </span>
+                    Semantic Search
+                </h2>
+                <span class="badge bg-indigo-50/80 text-indigo-600 border border-indigo-100 shadow-sm px-3 py-1 font-bold"><i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i>AI-Powered</span>
+            </div>
+            <form id="search-form" onsubmit="handleSearch(event)">
+                <div class="flex gap-3 relative">
+                    <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                        <i class="fa-solid fa-magnifying-glass text-slate-400"></i>
+                    </div>
+                    <input type="text" id="search-input"
+                        placeholder="Ask 'What is the attendance policy?' or search 'Machine Learning'"
+                        class="input-field flex-1 pl-11 py-3.5 bg-white shadow-inner text-base font-medium placeholder-slate-400 focus:ring-4 focus:ring-indigo-500/10">
+                    <button type="submit" class="btn-primary px-6 md:px-8 flex-shrink-0 text-base shadow-lg shadow-indigo-500/20 active:scale-95">
+                        <span class="hidden sm:inline">Search</span>
+                        <i class="fa-solid fa-arrow-right sm:ml-2"></i>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Search Results -->
+            <div id="search-results" class="hidden mt-8">
+                <div class="flex items-center justify-between mb-4 border-b border-slate-100 pb-2">
+                    <h3 class="text-[11px] font-bold text-slate-400 uppercase tracking-[0.2em]">Results</h3>
+                    <button onclick="document.getElementById('search-results').classList.add('hidden')" class="text-xs font-semibold text-slate-400 hover:text-slate-600 flex items-center gap-1 transition-colors">
+                        <i class="fa-solid fa-xmark"></i> Clear
+                    </button>
+                </div>
+                <div id="results-container" class="space-y-4 max-h-96 overflow-y-auto pr-2 custom-scrollbar"></div>
+            </div>
+        </div>
+
+        <!-- Repository Card -->
+        <div class="card p-6 md:p-8 flex flex-col flex-grow bg-white/80 backdrop-blur-sm border-slate-200/60 shadow-card">
+            <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                <h2 class="text-xl font-heading font-extrabold text-slate-800 flex items-center gap-3">
+                    <span class="w-10 h-10 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center shadow-inner border border-indigo-100/50">
+                        <i class="fa-solid fa-folder-open text-base"></i>
+                    </span>
+                    Knowledge Repository
+                </h2>
+                <div class="flex items-center gap-3">
+                    <button onclick="loadDocuments()" class="w-9 h-9 flex items-center justify-center rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 hover:shadow-sm transition-all bg-white border border-slate-200">
+                        <i class="fa-solid fa-rotate-right text-sm"></i>
+                    </button>
+                    <button id="btn-upload-modal" onclick="openUploadModal()"
+                        class="btn-primary text-sm px-4 py-2 hidden shadow-sm shadow-indigo-500/20 active:scale-95">
+                        <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Upload Document
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-200/60 shadow-inner bg-slate-50/30">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200/60">
+                            <th class="py-4 px-5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-widest">Document Title</th>
+                            <th class="py-4 px-5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-widest hidden sm:table-cell">Uploaded Date</th>
+                            <th class="py-4 px-5 text-left text-[11px] font-bold text-slate-500 uppercase tracking-widest text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="documents-list" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: AI Chatbot -->
+    <div class="card flex flex-col overflow-hidden shadow-floating" style="min-height:600px; max-height:85vh;">
+        <!-- Chat Header -->
+        <div class="gradient-bg p-5 flex-shrink-0 relative overflow-hidden">
+            <div class="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjIiIGZpbGw9IiNmZmZmZmYiIGZpbGwtb3BhY2l0eT0iMC4wNyIvPjwvc3ZnPg==')] opacity-30"></div>
+            <div class="absolute -right-4 -top-10 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
+            <div class="flex items-center justify-between relative z-10">
+                <div class="flex items-center space-x-3.5">
+                    <div class="w-11 h-11 bg-white/20 backdrop-blur-md border border-white/30 rounded-2xl flex items-center justify-center shadow-lg">
+                        <i class="fa-solid fa-robot text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="font-heading font-bold text-white text-lg tracking-tight leading-tight">AI Assistant</div>
+                        <div class="flex items-center space-x-1.5 text-white/80 text-[11px] font-medium mt-0.5">
+                            <div class="pulse-dot" style="background:#10b981; width:6px; height:6px;"></div>
+                            <span class="uppercase tracking-wider">RAG-powered Online</span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="clearChat()" title="Clear chat" class="w-8 h-8 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 text-white transition-all backdrop-blur-sm border border-white/10">
+                    <i class="fa-solid fa-broom text-xs"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Messages -->
+        <div id="chat-messages" class="flex-1 overflow-y-auto p-5 space-y-5 bg-slate-50/80 custom-scrollbar" style="min-height:0;">
+            <div class="flex items-start gap-3">
+                <div class="w-8 h-8 gradient-bg rounded-xl flex items-center justify-center flex-shrink-0 shadow-md">
+                    <i class="fa-solid fa-robot text-white text-xs"></i>
+                </div>
+                <div class="bg-white border border-slate-200/60 rounded-2xl rounded-tl-sm p-4 text-[13px] text-slate-700 shadow-sm max-w-[85%] leading-relaxed">
+                    <span class="text-xl block mb-1">👋</span> Hello! I'm your AI Knowledge Assistant. Ask me anything — I'll intelligently search through the entire knowledge base to construct an answer for you.
+                </div>
+            </div>
+        </div>
+
+        <!-- Input -->
+        <div class="p-4 bg-white/90 backdrop-blur-md border-t border-slate-200/80 flex-shrink-0 shadow-[0_-20px_40px_-10px_rgba(0,0,0,0.05)] relative z-10">
+            <form id="chat-form" onsubmit="handleChat(event)" class="flex gap-3">
+                <input type="text" id="chat-input" placeholder="Type your query..." required
+                    class="input-field flex-1 text-sm py-3.5 px-5 shadow-inner bg-slate-50 border-slate-200 focus:bg-white focus:border-indigo-400 transition-all rounded-xl">
+                <button type="submit"
+                    class="w-[52px] h-[52px] bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/50 hover:-translate-y-1 hover:scale-105 transition-all text-white">
+                    <i class="fa-solid fa-paper-plane text-sm translate-y-px -translate-x-0.5"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Modal -->
+<div id="upload-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4">
+    <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" onclick="closeUploadModal()"></div>
+    <div id="upload-modal-box" class="relative card w-full max-w-md p-7 scale-95 opacity-0 transition-all duration-200">
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h3 class="text-xl font-bold text-gray-900">Upload Document</h3>
+                <p class="text-xs text-gray-400 mt-0.5">Supports PDF, DOCX, TXT</p>
+            </div>
+            <button onclick="closeUploadModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-500 transition-colors">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+        <form id="upload-form" onsubmit="handleUpload(event)" class="space-y-4">
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1.5">Document Title</label>
+                <input type="text" id="upload-title" required placeholder="e.g. Semester 1 Lecture Notes"
+                    class="input-field">
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1.5">Description <span class="text-gray-400 font-normal">(optional)</span></label>
+                <textarea id="upload-desc" placeholder="Brief description of the document..."
+                    class="input-field resize-none" rows="2"></textarea>
+            </div>
+            <div>
+                <label class="block text-sm font-semibold text-gray-700 mb-1.5">Select File</label>
+                <label class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-primary/50 hover:bg-indigo-50/40 transition-all group">
+                    <i class="fa-solid fa-cloud-arrow-up text-gray-300 text-3xl group-hover:text-primary/60 mb-2 transition-colors"></i>
+                    <span class="text-sm text-gray-400 group-hover:text-primary/70 transition-colors" id="file-label">Click to browse or drag & drop</span>
+                    <input type="file" id="upload-file" required accept=".pdf,.docx,.txt" class="hidden" onchange="updateFileLabel(this)">
+                </label>
+            </div>
+            <div id="upload-status" class="text-sm font-medium hidden"></div>
+            <button type="submit" id="upload-submit-btn" class="btn-primary w-full py-3 text-center">
+                <i class="fa-solid fa-cloud-arrow-up mr-2"></i>Upload & Index with AI
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let currentUserRole = 'guest';
+
+    window.addEventListener('auth-success', (e) => {
+        currentUserRole = e.detail.role;
+        document.getElementById('welcome-banner').classList.remove('hidden');
+
+        if (currentUserRole === 'admin' || currentUserRole === 'faculty') {
+            document.getElementById('btn-upload-modal').classList.remove('hidden');
+        }
+        loadDocuments();
+        loadTrending();
+    });
+
+    async function loadTrending() {
+        try {
+            const res = await fetch('/api/documents/trending', { headers: { 'Authorization': `Bearer ${token}` } });
+            const docs = await res.json();
+            if (!docs.length) return;
+            document.getElementById('trending-bar').classList.remove('hidden');
+            document.getElementById('trending-list').innerHTML = docs.map(d =>
+                `<a href="#" onclick="viewDoc(${d.id})" class="inline-flex items-center gap-2 bg-white border border-orange-200/60 hover:border-orange-300 hover:shadow-md text-slate-700 text-xs font-semibold px-4 py-2 rounded-xl transition-all hover:-translate-y-0.5">
+                    <i class="fa-solid fa-fire-flame-curved text-orange-500"></i><span class="truncate max-w-[200px]">${d.title}</span>
+                    <span class="text-orange-400/80 text-[10px] ml-1 border-l border-orange-100 pl-2">${d.view_count} views</span>
+                </a>`).join('');
+        } catch(e) {}
+    }
+
+    async function viewDoc(id) {
+        window.location.href = `/document/${id}`;
+    }
+
+    async function loadDocuments() {
+        try {
+            const res = await fetch('/api/documents/', {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const docs = await res.json();
+            const tbody = document.getElementById('documents-list');
+            document.getElementById('stat-docs').innerText = docs.length;
+
+            if (docs.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="py-12 px-5 text-center bg-white">
+                    <div class="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-100 shadow-sm"><i class="fa-solid fa-folder-open text-3xl text-slate-300"></i></div>
+                    <p class="text-sm font-bold text-slate-500 mb-1">Knowledge base is empty</p>
+                    <p class="text-xs font-medium text-slate-400">Upload documents to start analyzing</p>
+                </td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = docs.map(doc => {
+                const date = new Date(doc.upload_date).toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'});
+                return `<tr class="hover:bg-slate-50 cursor-pointer bg-white transition-colors group">
+                    <td class="py-4 px-5">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-10 h-10 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-xl flex items-center justify-center flex-shrink-0 border border-indigo-100/50 shadow-inner group-hover:shadow-md transition-shadow">
+                                <i class="fa-solid fa-file-pdf text-indigo-500 text-lg"></i>
+                            </div>
+                            <div>
+                                <div class="font-heading font-bold text-slate-800 text-sm group-hover:text-indigo-600 transition-colors">${doc.title}</div>
+                                ${doc.description ? `<div class="text-[11px] font-medium text-slate-500 truncate max-w-[220px] mt-0.5">${doc.description}</div>` : ''}
+                            </div>
+                        </div>
+                    </td>
+                    <td class="py-4 px-5 text-xs font-medium text-slate-500 hidden sm:table-cell whitespace-nowrap">${date}</td>
+                    <td class="py-4 px-5 text-right">
+                        <div class="flex items-center justify-end gap-2">
+                            <span class="badge bg-emerald-50 text-emerald-600 border border-emerald-100 shadow-sm text-[10px] hidden lg:inline-flex px-2 py-0.5 mr-2">
+                                <i class="fa-solid fa-check mr-1.5"></i>Indexed
+                            </span>
+                            <button onclick="viewDoc(${doc.id})" class="inline-flex items-center justify-center gap-1.5 bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 text-slate-700 font-bold text-[11px] uppercase tracking-wider px-4 py-2 rounded-xl shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 group">
+                                <i class="fa-solid fa-eye text-slate-400 group-hover:text-indigo-500 transition-colors"></i> View
+                            </button>
+                            <a href="/questions/${doc.id}" class="inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold text-[11px] uppercase tracking-wider px-4 py-2 rounded-xl shadow-md shadow-indigo-500/20 hover:shadow-lg hover:shadow-indigo-500/40 transition-all hover:-translate-y-0.5 group">
+                                <i class="fa-solid fa-wand-magic-sparkles text-indigo-200 group-hover:rotate-12 transition-transform"></i> Quiz
+                            </a>
+                            ${currentUserRole === 'admin' ? `
+                            <button onclick="deleteDoc(event, ${doc.id}, '${doc.title.replace(/'/g, "\\'")}')" class="inline-flex items-center justify-center gap-1.5 bg-red-50 hover:bg-red-100 border border-red-200/80 text-red-600 font-bold text-[11px] uppercase tracking-wider px-4 py-2 rounded-xl shadow-sm hover:shadow-md transition-all hover:-translate-y-0.5 group shrink-0" title="Permanently Delete Document">
+                                <i class="fa-solid fa-trash-can group-hover:scale-110 transition-transform"></i> Delete
+                            </button>
+                            ` : ''}
+                        </div>
+                    </td>
+                </tr>`;
+            }).join('');
+        } catch (err) {
+            console.error('loadDocuments error:', err);
+        }
+    }
+
+    async function deleteDoc(e, id, title) {
+        e.stopPropagation();
+        if (!confirm(`Are you absolutely sure you want to permanently delete "${title}"?\n\nThis will destroy the file, remove the AI search indexing, and delete all associated quizzes.`)) return;
+        
+        try {
+            const res = await fetch(`/api/documents/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                loadDocuments();
+            } else {
+                const data = await res.json();
+                alert(data.detail || "Failed to delete document.");
+            }
+        } catch(err) {
+            console.error(err);
+            alert("Network error occurred while deleting.");
+        }
+    }
+
+    function updateFileLabel(input) {
+        const label = document.getElementById('file-label');
+        label.innerText = input.files[0] ? input.files[0].name : 'Click to browse or drag & drop';
+    }
+
+    function openUploadModal() {
+        const modal = document.getElementById('upload-modal');
+        const box = document.getElementById('upload-modal-box');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => { box.classList.remove('scale-95', 'opacity-0'); box.classList.add('scale-100', 'opacity-100'); }, 10);
+    }
+
+    function closeUploadModal() {
+        const modal = document.getElementById('upload-modal');
+        const box = document.getElementById('upload-modal-box');
+        box.classList.remove('scale-100', 'opacity-100');
+        box.classList.add('scale-95', 'opacity-0');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('upload-form').reset();
+            document.getElementById('file-label').innerText = 'Click to browse or drag & drop';
+            document.getElementById('upload-status').classList.add('hidden');
+            const btn = document.getElementById('upload-submit-btn');
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Upload & Index with AI';
+        }, 200);
+    }
+
+    async function handleUpload(e) {
+        e.preventDefault();
+        const btn = document.getElementById('upload-submit-btn');
+        const status = document.getElementById('upload-status');
+        const fd = new FormData();
+        fd.append('title', document.getElementById('upload-title').value);
+        fd.append('description', document.getElementById('upload-desc').value);
+        fd.append('file', document.getElementById('upload-file').files[0]);
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Uploading & Indexing...';
+        status.className = 'text-sm font-medium text-blue-600 bg-blue-50 px-3 py-2 rounded-lg';
+        status.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i>AI is processing and indexing your document...';
+        status.classList.remove('hidden');
+
+        try {
+            const res = await fetch('/api/documents/upload', {
+                method: 'POST',
+                headers: { 'Authorization': `Bearer ${token}` },
+                body: fd
+            });
+            if (res.ok) {
+                status.className = 'text-sm font-medium text-green-700 bg-green-50 px-3 py-2 rounded-lg';
+                status.innerHTML = '<i class="fa-solid fa-circle-check mr-1.5"></i>Upload complete! Document indexed for AI search.';
+                loadDocuments();
+                setTimeout(closeUploadModal, 1800);
+            } else {
+                const err = await res.json();
+                status.className = 'text-sm font-medium text-red-600 bg-red-50 px-3 py-2 rounded-lg';
+                status.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1.5"></i>${err.detail || 'Upload failed.'}`;
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Upload & Index with AI';
+            }
+        } catch {
+            status.className = 'text-sm font-medium text-red-600 bg-red-50 px-3 py-2 rounded-lg';
+            status.innerHTML = '<i class="fa-solid fa-circle-exclamation mr-1.5"></i>Network error.';
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-cloud-arrow-up mr-2"></i>Upload & Index with AI';
+        }
+    }
+
+    async function handleSearch(e) {
+        e.preventDefault();
+        const query = document.getElementById('search-input').value.trim();
+        if (!query) return;
+
+        const container = document.getElementById('search-results');
+        const resultsDiv = document.getElementById('results-container');
+        container.classList.remove('hidden');
+        resultsDiv.innerHTML = '<div class="flex items-center gap-2 text-sm text-gray-500 py-4 justify-center"><i class="fa-solid fa-circle-notch fa-spin text-primary"></i> Searching through knowledge base...</div>';
+
+        try {
+            const res = await fetch(`/api/documents/search?query=${encodeURIComponent(query)}&top_k=3`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+
+            if (!data.results || data.results.length === 0) {
+                resultsDiv.innerHTML = '<div class="text-sm text-gray-400 text-center py-6"><i class="fa-regular fa-circle-question text-2xl block mb-2"></i>No relevant results found. Try uploading documents first.</div>';
+                return;
+            }
+
+            resultsDiv.innerHTML = data.results.map((item, i) => `
+                <div class="bg-white border border-indigo-100 rounded-xl p-4 hover:shadow-md transition-shadow">
+                    <div class="flex items-center gap-2 mb-2">
+                        <span class="w-5 h-5 bg-primary/10 rounded flex items-center justify-center text-xs font-bold text-primary">${i+1}</span>
+                        <span class="text-xs font-semibold text-primary truncate flex-1">${item.metadata.title || 'Document'}</span>
+                        <span class="badge bg-indigo-50 text-indigo-400">Chunk ${item.metadata.chunk_index}</span>
+                    </div>
+                    <p class="text-sm text-gray-600 leading-relaxed line-clamp-4">${item.content}</p>
+                </div>
+            `).join('');
+        } catch {
+            resultsDiv.innerHTML = '<div class="text-sm text-red-500 text-center py-4">Error connecting to search service.</div>';
+        }
+    }
+
+    async function handleChat(e) {
+        e.preventDefault();
+        const input = document.getElementById('chat-input');
+        const query = input.value.trim();
+        if (!query) return;
+        input.value = '';
+
+        appendMessage(query, 'user');
+        const typingId = 'typing-' + Date.now();
+        appendTyping(typingId);
+
+        try {
+            const res = await fetch('/api/chatbot/ask', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ query })
+            });
+            document.getElementById(typingId)?.remove();
+            if (res.ok) {
+                const data = await res.json();
+                appendMessage(data.answer, 'bot', data.sources);
+            } else {
+                appendMessage('Sorry, I encountered an error. Please try again.', 'bot');
+            }
+        } catch {
+            document.getElementById(typingId)?.remove();
+            appendMessage('Network error connecting to the AI service.', 'bot');
+        }
+    }
+
+    function appendMessage(text, sender, sources = []) {
+        const chat = document.getElementById('chat-messages');
+        const div = document.createElement('div');
+        div.className = 'flex items-start gap-2.5' + (sender === 'user' ? ' flex-row-reverse' : '');
+
+        const avatar = sender === 'user'
+            ? '<div class="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center flex-shrink-0"><i class="fa-solid fa-user text-gray-500 text-xs"></i></div>'
+            : '<div class="w-8 h-8 gradient-bg rounded-full flex items-center justify-center flex-shrink-0 shadow-sm"><i class="fa-solid fa-robot text-white text-xs"></i></div>';
+
+        let sourcesHtml = '';
+        if (sources.length > 0) {
+            const unique = [...new Set(sources.map(s => s.title))].filter(Boolean);
+            if (unique.length > 0) {
+                sourcesHtml = `<div class="mt-2 pt-2 border-t border-gray-100 text-xs text-gray-400"><i class="fa-solid fa-book mr-1"></i>${unique.join(', ')}</div>`;
+            }
+        }
+
+        const bubble = sender === 'user'
+            ? `<div class="gradient-bg text-white rounded-2xl rounded-tr-sm p-3 text-sm shadow-sm max-w-[85%] leading-relaxed">${text}</div>`
+            : `<div class="bg-white border border-gray-100 rounded-2xl rounded-tl-sm p-3 text-sm text-gray-700 shadow-sm max-w-[85%] leading-relaxed"><p>${text.replace(/\n/g, '<br>')}</p>${sourcesHtml}</div>`;
+
+        div.innerHTML = avatar + bubble;
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    function appendTyping(id) {
+        const chat = document.getElementById('chat-messages');
+        chat.insertAdjacentHTML('beforeend', `
+            <div id="${id}" class="flex items-start gap-2.5">
+                <div class="w-8 h-8 gradient-bg rounded-full flex items-center justify-center flex-shrink-0 shadow-sm"><i class="fa-solid fa-robot text-white text-xs"></i></div>
+                <div class="bg-white border border-gray-100 rounded-2xl rounded-tl-sm p-3 shadow-sm">
+                    <div class="flex gap-1 items-center h-5">
+                        <div class="w-2 h-2 bg-gray-300 rounded-full animate-bounce" style="animation-delay:0ms"></div>
+                        <div class="w-2 h-2 bg-gray-300 rounded-full animate-bounce" style="animation-delay:120ms"></div>
+                        <div class="w-2 h-2 bg-gray-300 rounded-full animate-bounce" style="animation-delay:240ms"></div>
+                    </div>
+                </div>
+            </div>`);
+        chat.scrollTop = chat.scrollHeight;
+    }
+
+    function clearChat() {
+        document.getElementById('chat-messages').innerHTML = `
+            <div class="flex items-start gap-2.5">
+                <div class="w-8 h-8 gradient-bg rounded-full flex items-center justify-center flex-shrink-0 shadow-sm">
+                    <i class="fa-solid fa-robot text-white text-xs"></i>
+                </div>
+                <div class="bg-white border border-gray-100 rounded-2xl rounded-tl-sm p-3 text-sm text-gray-700 shadow-sm max-w-[85%] leading-relaxed">
+                    Chat cleared. Ask me a new question!
+                </div>
+            </div>`;
+    }
+</script>
+{% endblock %}
